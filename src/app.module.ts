@@ -20,6 +20,10 @@ import { XiangqiModule } from './xiangqi/xiangqi.module';
 import { ChessModule } from './chess/chess.module';
 import { TienLenModule } from './tienlen/tienlen.module';
 import { SacMauModule } from './sacmau/sacmau.module';
+import { PhaoTetModule } from './phaotet/phaotet.module';
+import { LotoModule } from './loto/loto.module';
+import { PokerModule } from './poker/poker.module';
+import { CaNguaModule } from './cangua/cangua.module';
 import { MaSoiModule } from './masoi/masoi.module';
 import { VeDoanModule } from './vedoan/vedoan.module';
 
@@ -51,6 +55,10 @@ import { VeDoanModule } from './vedoan/vedoan.module';
     ChessModule,
     TienLenModule,
     SacMauModule,
+    PhaoTetModule,
+    LotoModule,
+    PokerModule,
+    CaNguaModule,
     MaSoiModule,
     VeDoanModule,
   ],
