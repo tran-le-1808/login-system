@@ -26,6 +26,7 @@ import { PokerModule } from './poker/poker.module';
 import { CaNguaModule } from './cangua/cangua.module';
 import { MaSoiModule } from './masoi/masoi.module';
 import { VeDoanModule } from './vedoan/vedoan.module';
+import { FeedbackModule } from './feedback/feedback.module';
 
 @Module({
   imports: [
@@ -61,6 +62,7 @@ import { VeDoanModule } from './vedoan/vedoan.module';
     CaNguaModule,
     MaSoiModule,
     VeDoanModule,
+    FeedbackModule,
   ],
   controllers: [AppController],
   providers: [AppService],
