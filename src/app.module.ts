@@ -18,6 +18,7 @@ import { CaroModule } from './caro/caro.module';
 import { PrisonModule } from './prison/prison.module';
 import { XiangqiModule } from './xiangqi/xiangqi.module';
 import { ChessModule } from './chess/chess.module';
+import { GiuthanhModule } from './giuthanh/giuthanh.module';
 import { TienLenModule } from './tienlen/tienlen.module';
 import { SacMauModule } from './sacmau/sacmau.module';
 import { PhaoTetModule } from './phaotet/phaotet.module';
@@ -54,6 +55,7 @@ import { FeedbackModule } from './feedback/feedback.module';
     PrisonModule,
     XiangqiModule,
     ChessModule,
+    GiuthanhModule,
     TienLenModule,
     SacMauModule,
     PhaoTetModule,

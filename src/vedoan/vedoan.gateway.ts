@@ -28,6 +28,8 @@ import type { DrawOp } from './shared/draw';
 
 const LOBBY_GRACE_MS = 15_000;
 const GAME_GRACE_MS = 45_000;
+/** Người vẽ mất kết nối (tải lại trang, chuyển app, chập mạng): chờ chừng này rồi mới bỏ lượt */
+const DRAWER_GRACE_MS = 10_000;
 const MAX_CHAT_LENGTH = 120;
 const CHAT_WINDOW_MS = 5000;
 const CHAT_MAX_IN_WINDOW = 8;
@@ -71,6 +73,8 @@ export class VeDoanGateway implements OnGatewayDisconnect, OnModuleDestroy {
 
   private readonly logger = new Logger('VeDoan');
   private disconnectTimers = new Map<string, NodeJS.Timeout>();
+  /** mã phòng -> hẹn giờ bỏ lượt khi người vẽ mất kết nối */
+  private drawerTimers = new Map<string, NodeJS.Timeout>();
   private phaseTimers = new Map<string, NodeJS.Timeout[]>();
   private chatTimes = new Map<string, number[]>();
   private queue: QueueEntry[] = [];
@@ -88,6 +92,7 @@ export class VeDoanGateway implements OnGatewayDisconnect, OnModuleDestroy {
     clearInterval(this.sweeper);
     for (const list of this.phaseTimers.values()) list.forEach(clearTimeout);
     for (const t of this.disconnectTimers.values()) clearTimeout(t);
+    for (const t of this.drawerTimers.values()) clearTimeout(t);
   }
 
   // ===================================================== AUTH & TIỆN ÍCH
@@ -243,15 +248,17 @@ export class VeDoanGateway implements OnGatewayDisconnect, OnModuleDestroy {
     player.connected = false;
     player.socketId = null;
     this.leaveVoice(room, user.userId);
-    if (room.hostId === user.userId) this.rooms.transferHost(room);
+    // Giữ quyền chủ phòng trong thời gian chờ kết nối lại (tải lại trang không mất vương miện);
+    // chỉ chuyển khi người đó thật sự bị loại khỏi phòng (removeUser tự chuyển).
     this.notice(room, `📴 ${user.name} mất kết nối`);
     this.broadcastRoom(room);
-    // người vẽ mất kết nối: lượt kết thúc luôn; người khác: có thể ai cũng đoán xong rồi
     const m = room.match;
     if (m && room.status === 'playing') {
       if (m.turn.drawer === user.userId && m.turn.phase !== 'reveal')
-        this.rooms.endTurn(room);
-      this.afterChange(room);
+        // người vẽ: chờ một chút, quay lại kịp thì vẽ tiếp (nét vẽ còn nguyên)
+        this.scheduleDrawerDrop(room, user.userId);
+      // người khác rời: có thể những người còn lại đã đoán xong hết
+      else this.afterChange(room);
     }
     const grace = room.status === 'playing' ? GAME_GRACE_MS : LOBBY_GRACE_MS;
     this.clearDisconnectTimer(user.userId);
@@ -264,6 +271,35 @@ export class VeDoanGateway implements OnGatewayDisconnect, OnModuleDestroy {
         if (cur && p && !p.connected)
           this.removeFromRoom(cur, user.userId, 'mất kết nối quá lâu');
       }, grace),
+    );
+  }
+
+  /** Hẹn bỏ lượt nếu người vẽ chưa kết nối lại sau DRAWER_GRACE_MS */
+  private scheduleDrawerDrop(room: Room, userId: string) {
+    const code = room.code;
+    const turnId = room.match!.turn.id;
+    const prev = this.drawerTimers.get(code);
+    if (prev) clearTimeout(prev);
+    this.drawerTimers.set(
+      code,
+      setTimeout(() => {
+        this.drawerTimers.delete(code);
+        const cur = this.rooms.get(code);
+        const t = cur?.match?.turn;
+        const p = cur && this.rooms.findPlayer(cur, userId);
+        if (
+          !cur ||
+          cur.status !== 'playing' ||
+          !t ||
+          t.id !== turnId ||
+          t.drawer !== userId ||
+          t.phase === 'reveal' ||
+          (p && p.connected)
+        )
+          return;
+        this.rooms.endTurn(cur);
+        this.afterChange(cur);
+      }, DRAWER_GRACE_MS),
     );
   }
 
