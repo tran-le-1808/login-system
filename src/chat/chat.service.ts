@@ -392,8 +392,11 @@ export class ChatService {
 
     const conversations = await this.conversationModel
       .find(query)
+      // _id làm tiêu chí phụ: các hội thoại cùng lastMessageAt (vd. nhóm mới chưa có tin)
+      // luôn theo một thứ tự cố định -> chuyển trang không bị lặp / sót hội thoại.
       .sort({
         lastMessageAt: -1,
+        _id: -1,
       })
       .skip(skip)
       .limit(data.limit);

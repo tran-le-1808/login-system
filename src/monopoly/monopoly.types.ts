@@ -6,6 +6,8 @@ export type RoomStatus = 'lobby' | 'playing' | 'finished';
 export interface RoomSettings {
   isPrivate: boolean;
   startingMoney: number;
+  /** Câu đố: phải trả lời đúng câu hỏi về ô đang đứng mới được đi */
+  quiz: boolean;
 }
 
 export interface RoomPlayer {

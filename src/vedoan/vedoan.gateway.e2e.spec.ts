@@ -18,6 +18,8 @@ const SECRET = 'e2e-secret';
 const USERS = {
   u1: { _id: 'u1', name: 'An' },
   u2: { _id: 'u2', name: 'Bình' },
+  u3: { _id: 'u3', name: 'Châu' },
+  u4: { _id: 'u4', name: 'Dũng' },
 };
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -173,4 +175,54 @@ describe('VeDoanGateway (e2e)', () => {
     await a.emit('vd:leave');
     await b.emit('vd:leave');
   }, 30000);
+
+  it('người vẽ tải lại trang: giữ lượt & quyền chủ phòng; mất kết nối hẳn thì bỏ lượt sau 10 giây', async () => {
+    const tokens = {
+      u3: await jwt.signAsync({ sub: 'u3' }),
+      u4: await jwt.signAsync({ sub: 'u4' }),
+    };
+    let c = new Client(url, tokens.u3);
+    let d = new Client(url, tokens.u4);
+    await Promise.all([c, d].map((x) => x.until(() => x.socket.connected)));
+    const cr = await c.emit<{ room: { code: string } }>('vd:create', {
+      rounds: 2,
+      drawSeconds: 60,
+    });
+    const code = cr.data!.room.code;
+    await d.emit('vd:join', { code });
+    await d.emit('vd:ready', { ready: true });
+    expect((await c.emit('vd:start')).ok).toBe(true);
+    await c.until(() => c.snap?.phase === 'choose' && !!d.snap);
+    const cDraws = c.snap!.isDrawer;
+    let drawer = cDraws ? c : d;
+    const guesser = cDraws ? d : c;
+    const drawerToken = cDraws ? tokens.u3 : tokens.u4;
+    await drawer.emit('vd:choose', { index: 0 });
+    await guesser.until(() => guesser.snap?.phase === 'draw');
+    const turnId = guesser.snap!.turnId;
+    const op = { k: 'l', g: 1, c: 1, s: 1, p: [100, 100, 300, 300] };
+    await drawer.emit('vd:draw', { ops: [op], turnId });
+
+    // 1) mất kết nối ngắn rồi vào lại -> lượt vẫn tiếp tục, chủ phòng không đổi
+    drawer.socket.close();
+    await sleep(400);
+    drawer = new Client(url, drawerToken);
+    if (cDraws) c = drawer;
+    else d = drawer;
+    await drawer.until(() => drawer.socket.connected);
+    expect((await drawer.emit('vd:join', { code })).ok).toBe(true);
+    await sleep(10_800);
+    expect(guesser.snap!.phase).toBe('draw');
+    expect(guesser.snap!.turnId).toBe(turnId);
+    const ops = await drawer.emit<{ ops: unknown[] }>('vd:ops');
+    expect(ops.data!.ops).toHaveLength(1);
+    const mine = await c.emit<{ hostId: string }>('vd:myRoom');
+    expect(mine.data!.hostId).toBe('u3');
+
+    // 2) mất kết nối hẳn -> sau 10 giây bỏ lượt (công bố đáp án)
+    drawer.socket.close();
+    await guesser.until(() => guesser.snap?.phase === 'reveal', 13_000);
+    c.socket.close();
+    d.socket.close();
+  }, 45000);
 });

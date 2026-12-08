@@ -17,6 +17,7 @@ const BOT_NAMES = ['Bot Tí', 'Bot Sửu', 'Bot Dần', 'Bot Mão'];
 export const DEFAULT_SETTINGS: RoomSettings = {
   isPrivate: false,
   startingMoney: 10000,
+  quiz: false,
 };
 
 export const ALLOWED_STARTING_MONEY = [10000, 15000, 20000, 30000];
@@ -216,6 +217,7 @@ export class MonopolyRoomService {
   updateSettings(room: Room, patch: Partial<RoomSettings>) {
     const next = { ...room.settings };
     if (typeof patch.isPrivate === 'boolean') next.isPrivate = patch.isPrivate;
+    if (typeof patch.quiz === 'boolean') next.quiz = patch.quiz;
     if (
       typeof patch.startingMoney === 'number' &&
       ALLOWED_STARTING_MONEY.includes(patch.startingMoney)
