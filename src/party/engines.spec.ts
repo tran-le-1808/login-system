@@ -4,6 +4,8 @@ import { KL_PAIRS } from './data/kelac-pairs';
 import {
   checkWord,
   continuations,
+  inDictionary,
+  NC_DICT_SIZE,
   noichuEngine,
   type NCState,
 } from './engines/noichu';
@@ -120,13 +122,26 @@ describe('Nối Chữ Bom', () => {
   });
 
   it('luật chặt: từ điển hết từ nối được thì nhận mọi từ có dáng tiếng Việt', () => {
-    expect(continuations('năn', new Set())).toEqual([]);
+    expect(continuations('xoẹt', new Set())).toEqual([]);
+    expect(checkWord('xoẹt qua', 'cái xoẹt', new Set(), 'strict')).toEqual({
+      word: 'xoẹt qua',
+    });
+    expect(
+      'error' in checkWord('xoẹt qwzx', 'cái xoẹt', new Set(), 'strict'),
+    ).toBe(true);
+  });
+
+  it('từ điển mở tiếng Việt (underthesea) được dùng để kiểm tra từ', () => {
+    expect(NC_DICT_SIZE).toBeGreaterThan(45000);
+    // không có trong bộ tự soạn nhưng có trong từ điển mở
+    expect(NOICHU_WORDS.includes('năn nỉ')).toBe(false);
     expect(checkWord('năn nỉ', 'ăn năn', new Set(), 'strict')).toEqual({
       word: 'năn nỉ',
     });
-    expect(
-      'error' in checkWord('năn qwzx', 'ăn năn', new Set(), 'strict'),
-    ).toBe(true);
+    expect(continuations('giả', new Set()).length).toBeGreaterThan(20);
+    // tên riêng / chữ hoa không lọt vào
+    expect(inDictionary('hà nội')).toBe(true);
+    expect(inDictionary('Hà Nội')).toBe(false);
   });
 
   it('gõ đúng thì bom chuyền sang người kế tiếp; người khác không gõ được', () => {
