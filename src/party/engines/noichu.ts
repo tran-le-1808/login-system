@@ -5,6 +5,7 @@
  * bom nổ trên tay ai người đó mất một tim. Hết tim thì bị loại; còn một người là thắng.
  */
 import { NOICHU_WORDS } from '../data/noichu-words';
+import { UTS_WORDS_RAW } from '../data/uts-words';
 import type {
   BaseState,
   EngineCtx,
@@ -71,14 +72,33 @@ export interface NCState extends BaseState {
 }
 
 // ---------------------------------------------------------------- từ điển
-const DICT = new Set(NOICHU_WORDS);
+/**
+ * Từ hợp lệ = bộ từ tự soạn (từ thông dụng) ∪ ~47 nghìn từ hai tiếng của Từ điển mở tiếng Việt (underthesea).
+ * Từ mở màn mỗi vòng chỉ lấy trong bộ tự soạn cho quen thuộc; kiểm tra & gợi ý dùng cả hai.
+ */
+const ALL_WORDS = [
+  ...new Set([
+    ...NOICHU_WORDS,
+    ...UTS_WORDS_RAW.split('\n')
+      .map((w) => w.trim())
+      .filter(Boolean),
+  ]),
+];
+const DICT = new Set(ALL_WORDS);
+/** số từ trong từ điển trò chơi (để hiện ở giao diện / kiểm thử) */
+export const NC_DICT_SIZE = DICT.size;
 /** âm tiết đầu -> các từ bắt đầu bằng âm tiết đó */
 const BY_FIRST = new Map<string, string[]>();
-for (const w of NOICHU_WORDS) {
+for (const w of ALL_WORDS) {
   const first = w.split(' ')[0];
   const list = BY_FIRST.get(first) ?? [];
   list.push(w);
   BY_FIRST.set(first, list);
+}
+
+/** Từ có trong từ điển trò chơi không */
+export function inDictionary(word: string): boolean {
+  return DICT.has(word);
 }
 
 const lastSyl = (w: string) => w.split(' ')[1] ?? '';
