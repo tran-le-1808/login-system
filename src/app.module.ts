@@ -28,6 +28,7 @@ import { CaNguaModule } from './cangua/cangua.module';
 import { MaSoiModule } from './masoi/masoi.module';
 import { VeDoanModule } from './vedoan/vedoan.module';
 import { FeedbackModule } from './feedback/feedback.module';
+import { PartyModule } from './party/party.module';
 
 @Module({
   imports: [
@@ -64,6 +65,7 @@ import { FeedbackModule } from './feedback/feedback.module';
     CaNguaModule,
     MaSoiModule,
     VeDoanModule,
+    PartyModule,
     FeedbackModule,
   ],
   controllers: [AppController],
