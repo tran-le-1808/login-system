@@ -3,9 +3,14 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { JwtModule } from '@nestjs/jwt';
 import { MongooseModule } from '@nestjs/mongoose';
 import { User, UserSchema } from 'src/users/entities/user.entity';
-import { DauTriGateway, KeLacGateway, NoiChuGateway } from './party.games';
+import {
+  DauTriGateway,
+  DuaXeGateway,
+  KeLacGateway,
+  NoiChuGateway,
+} from './party.games';
 
-/** Các game nhóm online dùng chung khung party: Nối Chữ Bom, Đấu Trí Siêu Tốc, Ai Là Kẻ Lạc? */
+/** Các game nhóm online dùng chung khung party: Nối Chữ Bom, Đấu Trí Siêu Tốc, Ai Là Kẻ Lạc?, Đua Xe Đồ Chơi 3D */
 @Module({
   imports: [
     JwtModule.registerAsync({
@@ -17,6 +22,6 @@ import { DauTriGateway, KeLacGateway, NoiChuGateway } from './party.games';
     }),
     MongooseModule.forFeature([{ name: User.name, schema: UserSchema }]),
   ],
-  providers: [NoiChuGateway, DauTriGateway, KeLacGateway],
+  providers: [NoiChuGateway, DauTriGateway, KeLacGateway, DuaXeGateway],
 })
 export class PartyModule {}
