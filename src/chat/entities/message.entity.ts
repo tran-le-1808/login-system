@@ -14,6 +14,9 @@ export enum MessageType {
   VIDEO = 'VIDEO',
 
   MIXED = 'MIXED',
+
+  /** nhật ký cuộc gọi thoại / video (do máy chủ tạo) */
+  CALL = 'CALL',
 }
 
 @Schema({
