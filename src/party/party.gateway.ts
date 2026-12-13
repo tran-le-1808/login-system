@@ -57,6 +57,8 @@ export interface PartyGatewayConfig<S extends BaseState, St extends object> {
   engine: PartyEngine<S, St>;
   /** Ghép nhanh: bàn tối đa / đủ bao nhiêu người thì mở ngay / chờ bao lâu thì mở với ít người hơn */
   quick: { size: number; startAt: number; fillMs: number };
+  /** số hành động tối đa mỗi giây của một người (game thời gian thực cần cao hơn) */
+  actPerSec?: number;
 }
 
 export type PartyGatewayInstance<
@@ -572,7 +574,7 @@ export function createPartyGateway<S extends BaseState, St extends object>(
           this.actTimes,
           user.userId,
           ACT_WINDOW_MS,
-          ACT_MAX_IN_WINDOW,
+          cfg.actPerSec ?? ACT_MAX_IN_WINDOW,
         )
       )
         return { ok: false, error: 'Thao tác quá nhanh' };
