@@ -37,5 +37,7 @@ import { CloudinaryService } from 'src/common/cloudinary/cloudinary.service';
   controllers: [ChatController, ChatFilesController],
 
   providers: [ChatGateway, ChatService, CloudinaryService],
+
+  exports: [ChatService],
 })
 export class ChatModule {}

@@ -29,6 +29,7 @@ import { MaSoiModule } from './masoi/masoi.module';
 import { VeDoanModule } from './vedoan/vedoan.module';
 import { FeedbackModule } from './feedback/feedback.module';
 import { PartyModule } from './party/party.module';
+import { CallModule } from './call/call.module';
 
 @Module({
   imports: [
@@ -66,6 +67,7 @@ import { PartyModule } from './party/party.module';
     MaSoiModule,
     VeDoanModule,
     PartyModule,
+    CallModule,
     FeedbackModule,
   ],
   controllers: [AppController],
