@@ -54,13 +54,8 @@ export class AIGateway implements OnGatewayConnection, OnGatewayDisconnect {
     @ConnectedSocket() client: Socket,
     @MessageBody() payload: AIMessagePayload,
   ): Promise<void> {
-    console.log('[AIGateway] aiMessage received:', client.id);
-    console.log('[AIGateway] auth:', client.handshake.auth);
-    console.log('[AIGateway] payload:', payload);
-
     try {
       const userId = await this.getUserId(client);
-      console.log('🚀 ~ AIGateway ~ handleAIMessage ~ userId:', userId);
 
       if (!userId) {
         client.emit('aiMessageError', {
@@ -103,8 +98,15 @@ export class AIGateway implements OnGatewayConnection, OnGatewayDisconnect {
     } catch (error: unknown) {
       console.error('[AIGateway] AI message error:', error);
 
-      const message =
-        error instanceof Error ? error.message : 'AI request failed';
+      // không gửi nguyên văn lỗi của nhà cung cấp về trình duyệt (chi tiết đã ghi log)
+      const raw = error instanceof Error ? error.message : '';
+      const message = /chưa được cấu hình|not configured/i.test(raw)
+        ? 'Trợ lý này chưa được cấu hình trên máy chủ.'
+        : /error 402|insufficient.balance/i.test(raw)
+          ? 'Trợ lý này tạm hết hạn mức sử dụng, thử lại sau nhé.'
+          : /not found/i.test(raw)
+            ? 'Không tìm thấy cuộc trò chuyện.'
+            : 'Trợ lý AI đang bận hoặc gặp lỗi, thử lại sau nhé.';
 
       client.emit('aiMessageError', {
         conversationId: payload?.conversationId,

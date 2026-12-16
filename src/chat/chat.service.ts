@@ -1,3 +1,4 @@
+import { AI_BOT_IDS } from 'src/ai/schemas/ai-message.schema';
 import {
   BadRequestException,
   ForbiddenException,
@@ -379,7 +380,7 @@ export class ChatService {
     const query: Record<string, unknown> = {
       participants: {
         $eq: data.userId,
-        $ne: 'AI_ASSISTANT',
+        $nin: AI_BOT_IDS,
       },
     };
 

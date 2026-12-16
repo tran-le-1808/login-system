@@ -7,9 +7,11 @@ import { AIController } from './ai.controller';
 import { AIGateway } from './ai.gateway';
 import { AIService } from './ai.service';
 
+import { DeepSeekProvider } from './providers/deepseek.provider';
 import { GeminiProvider } from './providers/gemini.provider';
 
 import { AIProvider } from './providers/ai.provider';
+import type { AIBotProvider } from './schemas/ai-message.schema';
 import {
   Conversation,
   ConversationSchema,
@@ -52,14 +54,16 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
     AIService,
 
     GeminiProvider,
+    DeepSeekProvider,
 
     {
-      provide: 'AI_PROVIDER',
-      inject: [GeminiProvider],
+      provide: 'AI_PROVIDERS',
+      inject: [GeminiProvider, DeepSeekProvider],
 
-      useFactory: (geminiProvider: GeminiProvider): AIProvider => {
-        return geminiProvider;
-      },
+      useFactory: (
+        gemini: GeminiProvider,
+        deepseek: DeepSeekProvider,
+      ): Record<AIBotProvider, AIProvider> => ({ gemini, deepseek }),
     },
   ],
 

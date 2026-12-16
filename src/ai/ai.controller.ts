@@ -10,6 +10,7 @@ import {
 } from '@nestjs/common';
 
 import { AIService } from './ai.service';
+import { isAIBotProvider } from './schemas/ai-message.schema';
 import { CreateConversationDto } from './dtos/create-conversation.dto';
 import { SendMessageDto } from './dtos/send-message.dto';
 import { JwtAuthGuard } from 'src/auth/guards/jwt-auth.guard';
@@ -43,10 +44,16 @@ export class AIController {
    * GET CONVERSATIONS
    */
   @Get('conversations')
-  async getConversations(@Req() req: RequestWithUser) {
+  async getConversations(
+    @Req() req: RequestWithUser,
+    @Query('provider') provider?: string,
+  ) {
     const userId = this.getUserId(req);
 
-    return this.aiService.getConversations(userId);
+    return this.aiService.getConversations(
+      userId,
+      isAIBotProvider(provider) ? provider : 'gemini',
+    );
   }
 
   /**

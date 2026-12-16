@@ -1,6 +1,7 @@
 export enum AIProviderType {
   GROQ = 'groq',
   GEMINI = 'gemini',
+  DEEPSEEK = 'deepseek',
   OLLAMA = 'ollama',
 }
 
