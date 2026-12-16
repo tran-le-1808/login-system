@@ -63,6 +63,8 @@ export interface PartyEngine<S extends BaseState, St extends object> {
   leave(s: S, userId: string, c: EngineCtx): void;
   /** Trạng thái riêng cho từng người (giấu thông tin bí mật) */
   view(s: S, userId: string, c: EngineCtx): unknown;
+  /** Lọc tin chat khi đang chơi (vd. chặn lộ đáp án): trả về lỗi để chặn, null = cho gửi */
+  filterChat?(s: S, userId: string, text: string): string | null;
 }
 
 export interface RoomPlayer {

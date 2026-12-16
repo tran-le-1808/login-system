@@ -520,6 +520,11 @@ export function createPartyGateway<S extends BaseState, St extends object>(
         )
       )
         return { ok: false, error: 'Bạn gửi quá nhanh' };
+      const blocked =
+        room.match && room.status === 'playing'
+          ? cfg.engine.filterChat?.(room.match, user.userId, text)
+          : null;
+      if (blocked) return { ok: false, error: blocked };
       const m = this.rooms.addChat(room, {
         userId: user.userId,
         name: user.name,

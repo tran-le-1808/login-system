@@ -4,7 +4,12 @@ import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { FilterQuery, Model } from 'mongoose';
 import type { AIMessage, AIProvider } from './providers/ai.provider';
-import { AI_BOT_ID } from './schemas/ai-message.schema';
+import {
+  AI_BOTS,
+  AI_BOT_IDS,
+  botOf,
+  type AIBotProvider,
+} from './schemas/ai-message.schema';
 import {
   Conversation,
   ConversationDocument,
@@ -15,6 +20,7 @@ import {
   MessageType,
 } from 'src/chat/entities/message.entity';
 import { CreateConversationDto } from './dtos/create-conversation.dto';
+import { AIProviderType } from './schemas/ai-conversation.schema';
 
 @Injectable()
 export class AIService {
@@ -27,16 +33,19 @@ export class AIService {
     @InjectModel(Message.name)
     private readonly messageModel: Model<MessageDocument>,
 
-    @Inject('AI_PROVIDER')
-    private readonly aiProvider: AIProvider,
+    @Inject('AI_PROVIDERS')
+    private readonly providers: Record<AIBotProvider, AIProvider>,
   ) {}
 
   /**
    * CREATE AI CONVERSATION
    */
   async createConversation(userId: string, dto: CreateConversationDto) {
+    const provider: AIBotProvider =
+      dto.provider === AIProviderType.DEEPSEEK ? 'deepseek' : 'gemini';
+    const botId = AI_BOTS[provider];
     const conversation = await this.conversationModel.create({
-      participants: [userId, AI_BOT_ID],
+      participants: [userId, botId],
       isGroup: false,
       groupName: '',
       groupAvatar: '',
@@ -57,7 +66,7 @@ export class AIService {
           unreadCount: 0,
         },
         {
-          userId: AI_BOT_ID,
+          userId: botId,
           pinned: false,
           muted: false,
           hidden: false,
@@ -73,21 +82,23 @@ export class AIService {
     });
 
     return {
+      _id: conversation._id.toString(),
       conversationId: conversation._id.toString(),
+      participants: conversation.participants,
       title: dto.title || 'AI Assistant',
-      provider: dto.provider || process.env.AI_PROVIDER || 'gemini',
-      model: dto.model || this.getCurrentModel(),
+      provider,
+      model: this.getCurrentModel(provider),
     };
   }
 
   /**
    * GET USER AI CONVERSATIONS
    */
-  async getConversations(userId: string) {
+  async getConversations(userId: string, provider: AIBotProvider = 'gemini') {
     return this.conversationModel
       .find({
         participants: {
-          $all: [userId, AI_BOT_ID],
+          $all: [userId, AI_BOTS[provider]],
         },
       })
       .sort({
@@ -148,7 +159,8 @@ export class AIService {
    * SEND AI MESSAGE - NON STREAM
    */
   async sendMessage(userId: string, conversationId: string, content: string) {
-    await this.validateConversation(userId, conversationId);
+    const provider = await this.validateConversation(userId, conversationId);
+    const botId = AI_BOTS[provider];
 
     // 1. Lưu tin nhắn người dùng
     const userMessage = await this.messageModel.create({
@@ -165,9 +177,9 @@ export class AIService {
     await this.updateConversation(conversationId, content);
 
     // 2. Lấy ngữ cảnh và gọi AI
-    const messages = await this.buildAIContext(conversationId);
+    const messages = await this.buildAIContext(conversationId, botId);
 
-    const response = await this.aiProvider.chat(messages, {
+    const response = await this.providers[provider].chat(messages, {
       temperature: 0.7,
       maxTokens: 2048,
     });
@@ -175,7 +187,7 @@ export class AIService {
     // 3. Lưu tin nhắn AI
     const aiMessage = await this.messageModel.create({
       conversationId,
-      senderId: AI_BOT_ID,
+      senderId: botId,
       text: response,
       type: MessageType.TEXT,
       attachments: [],
@@ -202,7 +214,8 @@ export class AIService {
     content: string,
     onChunk: (chunk: string) => void,
   ) {
-    await this.validateConversation(userId, conversationId);
+    const provider = await this.validateConversation(userId, conversationId);
+    const botId = AI_BOTS[provider];
 
     await this.messageModel.create({
       conversationId,
@@ -217,11 +230,11 @@ export class AIService {
 
     await this.updateConversation(conversationId, content);
 
-    const messages = await this.buildAIContext(conversationId);
+    const messages = await this.buildAIContext(conversationId, botId);
 
     let fullResponse = '';
 
-    await this.aiProvider.stream(
+    await this.providers[provider].stream(
       messages,
       (chunk) => {
         fullResponse += chunk;
@@ -235,7 +248,7 @@ export class AIService {
 
     const aiMessage = await this.messageModel.create({
       conversationId,
-      senderId: AI_BOT_ID,
+      senderId: botId,
       text: fullResponse,
       type: MessageType.TEXT,
       attachments: [],
@@ -252,7 +265,10 @@ export class AIService {
   /**
    * BUILD AI CONTEXT
    */
-  private async buildAIContext(conversationId: string): Promise<AIMessage[]> {
+  private async buildAIContext(
+    conversationId: string,
+    botId: string,
+  ): Promise<AIMessage[]> {
     const dbMessages = await this.messageModel
       .find({
         conversationId,
@@ -290,7 +306,7 @@ Rules:
       }
 
       context.push({
-        role: message.senderId === AI_BOT_ID ? 'assistant' : 'user',
+        role: message.senderId === botId ? 'assistant' : 'user',
         content: message.text,
       });
     }
@@ -301,19 +317,24 @@ Rules:
   /**
    * VALIDATE CONVERSATION
    */
-  private async validateConversation(userId: string, conversationId: string) {
+  /** Kiểm tra quyền & trả về nhà cung cấp AI của hội thoại (theo bot tham gia) */
+  private async validateConversation(
+    userId: string,
+    conversationId: string,
+  ): Promise<AIBotProvider> {
     const conversation = await this.conversationModel.findOne({
       _id: conversationId,
-      participants: {
-        $all: [userId, AI_BOT_ID],
-      },
+      participants: userId,
     });
+    const provider = conversation
+      ? botOf(conversation.participants.filter((p) => AI_BOT_IDS.includes(p)))
+      : null;
 
-    if (!conversation) {
+    if (!conversation || !provider) {
       throw new NotFoundException('AI conversation not found');
     }
 
-    return conversation;
+    return provider;
   }
 
   /**
@@ -334,7 +355,9 @@ Rules:
     );
   }
 
-  private getCurrentModel() {
-    return process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+  private getCurrentModel(provider: AIBotProvider) {
+    return provider === 'deepseek'
+      ? process.env.DEEPSEEK_MODEL || 'deepseek-flash'
+      : process.env.GEMINI_MODEL || 'gemini-2.5-flash';
   }
 }
