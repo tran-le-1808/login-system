@@ -1,3 +1,4 @@
+import { ThrottlerGuard } from '@nestjs/throttler';
 import {
   Body,
   Controller,
@@ -15,6 +16,7 @@ import { FeedbackService } from './feedback.service';
 import { CreateFeedbackDto } from './dto/create-feedback.dto';
 
 @Controller('feedback')
+@UseGuards(ThrottlerGuard)
 @UseGuards(JwtAuthGuard)
 export class FeedbackController {
   constructor(private readonly feedback: FeedbackService) {}

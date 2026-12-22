@@ -1,3 +1,4 @@
+import { ThrottlerGuard } from '@nestjs/throttler';
 import {
   BadRequestException,
   Body,
@@ -44,6 +45,7 @@ export interface SendMessageBody {
 }
 
 @Controller('chat')
+@UseGuards(ThrottlerGuard)
 @UseGuards(JwtAuthGuard)
 export class ChatController {
   private readonly logger = new Logger(ChatController.name);

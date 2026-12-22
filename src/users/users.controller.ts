@@ -1,3 +1,4 @@
+import { ThrottlerGuard } from '@nestjs/throttler';
 import {
   BadRequestException,
   Body,
@@ -22,23 +23,28 @@ import { memoryStorage } from 'multer';
 import { CloudinaryService } from 'src/common/cloudinary/cloudinary.service';
 
 @Controller('users')
+@UseGuards(ThrottlerGuard)
 export class UsersController {
   constructor(
     private readonly usersService: UsersService,
     private readonly cloudinaryService: CloudinaryService,
   ) {}
 
+  // Tạo user trực tiếp (bỏ qua băm mật khẩu) — chỉ dùng qua /auth/register, nên khoá lại
   @Post()
+  @UseGuards(JwtAuthGuard)
   async create(@Body() createUserDto: CreateUserDto) {
     return this.usersService.create(createUserDto);
   }
 
   @Get()
+  @UseGuards(JwtAuthGuard)
   async findAll() {
     return this.usersService.findAll();
   }
 
   @Get('search')
+  @UseGuards(JwtAuthGuard)
   async searchUsers(
     @Query('keyword')
     keyword?: string,

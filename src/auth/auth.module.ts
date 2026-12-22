@@ -13,6 +13,7 @@ import { AuthService } from './auth.service';
 import { JwtStrategy } from './strategies/jwt.strategy';
 import { MongooseModule } from '@nestjs/mongoose';
 import { User, UserSchema } from 'src/users/entities/user.entity';
+import { MailService } from 'src/common/mail/mail.service';
 
 @Module({
   imports: [
@@ -46,6 +47,6 @@ import { User, UserSchema } from 'src/users/entities/user.entity';
 
   controllers: [AuthController],
 
-  providers: [AuthService, JwtStrategy],
+  providers: [AuthService, JwtStrategy, MailService],
 })
 export class AuthModule {}

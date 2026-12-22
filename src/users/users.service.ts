@@ -18,7 +18,11 @@ export class UsersService {
   ) {}
 
   async findAll() {
-    return this.userModel.find().exec();
+    return this.userModel
+      .find()
+      .select('_id name email avatar')
+      .limit(200)
+      .exec();
   }
 
   async findByEmail(email: string) {
@@ -40,18 +44,22 @@ export class UsersService {
   async searchUsers(keyword = '', currentUserId?: string) {
     const query: Record<string, unknown> = {};
 
-    if (keyword.trim()) {
+    const safe = keyword
+      .trim()
+      .slice(0, 64)
+      .replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    if (safe) {
       query.$or = [
         {
           name: {
-            $regex: keyword,
+            $regex: safe,
             $options: 'i',
           },
         },
 
         {
           email: {
-            $regex: keyword,
+            $regex: safe,
             $options: 'i',
           },
         },
@@ -103,6 +111,7 @@ export class UsersService {
 
     const hashedPassword = await hashPassword(dto.newPassword);
     user.password = hashedPassword;
+    user.passwordChangedAt = new Date();
     await user.save();
 
     return { message: 'Đổi mật khẩu thành công' };

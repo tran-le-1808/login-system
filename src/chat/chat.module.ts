@@ -8,6 +8,8 @@ import { ChatFilesController } from './chat-files.controller';
 import { ChatService } from './chat.service';
 
 import { MongooseModule } from '@nestjs/mongoose';
+import { ConfigModule, ConfigService } from '@nestjs/config';
+import { JwtModule } from '@nestjs/jwt';
 import { Message, MessageSchema } from './entities/message.entity';
 import {
   Conversation,
@@ -18,6 +20,13 @@ import { CloudinaryService } from 'src/common/cloudinary/cloudinary.service';
 
 @Module({
   imports: [
+    JwtModule.registerAsync({
+      imports: [ConfigModule],
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => ({
+        secret: config.get<string>('JWT_SECRET'),
+      }),
+    }),
     MongooseModule.forFeature([
       {
         name: Message.name,
@@ -38,6 +47,6 @@ import { CloudinaryService } from 'src/common/cloudinary/cloudinary.service';
 
   providers: [ChatGateway, ChatService, CloudinaryService],
 
-  exports: [ChatService],
+  exports: [ChatService, ChatGateway],
 })
 export class ChatModule {}

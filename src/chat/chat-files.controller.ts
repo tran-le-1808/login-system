@@ -1,3 +1,4 @@
+import { ThrottlerGuard } from '@nestjs/throttler';
 import {
   BadRequestException,
   Controller,
@@ -5,6 +6,7 @@ import {
   Query,
   Res,
 } from '@nestjs/common';
+import { UseGuards } from '@nestjs/common';
 import type { Response } from 'express';
 import { CloudinaryService } from 'src/common/cloudinary/cloudinary.service';
 
@@ -24,6 +26,7 @@ const SAFE_ID = new RegExp(
  * Cloudinary thông thường.
  */
 @Controller('chat/files')
+@UseGuards(ThrottlerGuard)
 export class ChatFilesController {
   constructor(private readonly cloudinaryService: CloudinaryService) {}
 

@@ -8,6 +8,7 @@ import { LoggerMiddleware } from './middleware/logger/logger.middleware';
 import { AuthModule } from './auth/auth.module';
 import { ChatModule } from './chat/chat.module';
 import { ServeStaticModule } from '@nestjs/serve-static';
+import { ThrottlerModule } from '@nestjs/throttler';
 
 import { join } from 'path';
 import { AIModule } from './ai/ai.module';
@@ -30,10 +31,17 @@ import { VeDoanModule } from './vedoan/vedoan.module';
 import { FeedbackModule } from './feedback/feedback.module';
 import { PartyModule } from './party/party.module';
 import { CallModule } from './call/call.module';
+import { FriendsModule } from './friends/friends.module';
 
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
+    // Mặc định 120 request / phút / IP cho controller nào gắn ThrottlerGuard;
+    // từng route có thể siết chặt hơn bằng @Throttle (xem auth.controller)
+    ThrottlerModule.forRoot({
+      throttlers: [{ name: 'default', ttl: 60_000, limit: 120 }],
+      errorMessage: 'Bạn thao tác quá nhanh, vui lòng thử lại sau ít phút',
+    }),
     MongooseModule.forRootAsync({
       imports: [ConfigModule],
       useFactory: (config: ConfigService) => ({
@@ -68,6 +76,7 @@ import { CallModule } from './call/call.module';
     VeDoanModule,
     PartyModule,
     CallModule,
+    FriendsModule,
     FeedbackModule,
   ],
   controllers: [AppController],

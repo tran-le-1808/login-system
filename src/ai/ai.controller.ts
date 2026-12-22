@@ -1,3 +1,4 @@
+import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
 import {
   Body,
   Controller,
@@ -17,6 +18,7 @@ import { JwtAuthGuard } from 'src/auth/guards/jwt-auth.guard';
 import type { RequestWithUser } from 'src/auth/interfaces/request-with-user.interface';
 
 @Controller('ai')
+@UseGuards(ThrottlerGuard)
 @UseGuards(JwtAuthGuard)
 export class AIController {
   constructor(private readonly aiService: AIService) {}
@@ -85,6 +87,7 @@ export class AIController {
    * streaming.
    */
   @Post('conversations/:conversationId/messages')
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
   async sendMessage(
     @Req() req: RequestWithUser,
 

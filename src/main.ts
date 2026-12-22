@@ -3,10 +3,23 @@ import { AppModule } from './app.module';
 import { BadRequestException, ValidationPipe } from '@nestjs/common';
 import { ValidationError } from 'class-validator';
 import { map } from 'lodash';
+import helmet from 'helmet';
+import compression from 'compression';
+import { NestExpressApplication } from '@nestjs/platform-express';
 
 async function bootstrap() {
   console.log('Application is building......');
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  // Số proxy đứng trước server (Render/Railway/Nginx = 1) để lấy đúng IP người dùng cho rate-limit.
+  // Chạy thẳng không qua proxy thì đặt TRUST_PROXY=0.
+  app.set('trust proxy', Number(process.env.TRUST_PROXY ?? 1));
+  app.use(
+    helmet({
+      // ảnh /uploads được web ở domain khác nhúng vào
+      crossOriginResourcePolicy: { policy: 'cross-origin' },
+    }),
+  );
+  app.use(compression());
   app.useGlobalPipes(
     new ValidationPipe({
       transform: true,
