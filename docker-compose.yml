@@ -1,0 +1,22 @@
+services:
+  api:
+    build: .
+    image: login-system-api
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      PORT: 3000
+      # cloudflared đứng trước = 1 proxy
+      TRUST_PROXY: 1
+    # chỉ mở trên máy để thử; người ngoài vào qua Cloudflare Tunnel
+    ports:
+      - "127.0.0.1:3000:3000"
+
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN}
+    depends_on:
+      - api
