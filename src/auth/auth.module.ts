@@ -13,6 +13,10 @@ import { AuthService } from './auth.service';
 import { JwtStrategy } from './strategies/jwt.strategy';
 import { MongooseModule } from '@nestjs/mongoose';
 import { User, UserSchema } from 'src/users/entities/user.entity';
+import {
+  PendingRegistration,
+  PendingRegistrationSchema,
+} from './entities/pending-registration.entity';
 import { MailService } from 'src/common/mail/mail.service';
 
 @Module({
@@ -41,6 +45,10 @@ import { MailService } from 'src/common/mail/mail.service';
       {
         name: User.name,
         schema: UserSchema,
+      },
+      {
+        name: PendingRegistration.name,
+        schema: PendingRegistrationSchema,
       },
     ]),
   ],

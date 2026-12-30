@@ -30,6 +30,14 @@ export class User {
   })
   avatar?: string;
 
+  /** Tài khoản khách: không có email thật, vào lại bằng mã thiết bị */
+  @Prop({ default: false })
+  isGuest!: boolean;
+
+  /** sha256 của mã thiết bị (mã gốc chỉ nằm trong localStorage của khách) */
+  @Prop({ select: false, unique: true, sparse: true })
+  guestDeviceHash?: string;
+
   /** sha256 của token đặt lại mật khẩu (không lưu token gốc) */
   @Prop({ select: false })
   resetPasswordTokenHash?: string;
@@ -55,6 +63,7 @@ UserSchema.set('toJSON', {
     delete r.password;
     delete r.resetPasswordTokenHash;
     delete r.resetPasswordExpires;
+    delete r.guestDeviceHash;
     return r;
   },
 });
