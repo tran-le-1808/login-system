@@ -31,6 +31,22 @@ export function plain(text: string): string {
     .replace(/đ/g, 'd');
 }
 
+/** vần mở oa / oe / uy: dấu kiểu mới (hoà, khoẻ, thuỷ) -> kiểu cũ (hòa, khỏe, thủy) */
+const NEW_STYLE_TONE = /(?<!q)(o[aàáảãạeèéẻẽẹ]|u[yỳýỷỹỵ])$/;
+
+/**
+ * Đưa âm tiết về một cách đặt dấu thanh duy nhất. Tuỳ bộ gõ, cùng một chữ có thể ra
+ * "hòa" hoặc "hoà" — hai chuỗi khác nhau nhưng là một từ.
+ */
+export function unifyTone(syl: string): string {
+  return syl.normalize('NFC').replace(NEW_STYLE_TONE, (rime) => {
+    const mark = tone(rime);
+    if (!mark) return rime;
+    const bare = stripTone(rime);
+    return (bare[0] + mark + bare.slice(1)).normalize('NFC');
+  });
+}
+
 function toneCount(syl: string): number {
   return (syl.normalize('NFD').match(TONE_MARKS) ?? []).length;
 }

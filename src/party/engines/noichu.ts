@@ -13,7 +13,7 @@ import type {
   PartyEngine,
   PartyPlayer,
 } from '../party.types';
-import { isSyllable, normalize, syllables } from '../shared/viet';
+import { isSyllable, normalize, syllables, unifyTone } from '../shared/viet';
 
 export const NC_LIVES = [2, 3, 4];
 export const NC_TURN_SECONDS = [8, 12, 16];
@@ -76,12 +76,16 @@ export interface NCState extends BaseState {
  * Từ hợp lệ = bộ từ tự soạn (từ thông dụng) ∪ ~47 nghìn từ hai tiếng của Từ điển mở tiếng Việt (underthesea).
  * Từ mở màn mỗi vòng chỉ lấy trong bộ tự soạn cho quen thuộc; kiểm tra & gợi ý dùng cả hai.
  */
+/** mọi từ đều đưa về một cách đặt dấu (hòa = hoà) để so khớp không phụ thuộc bộ gõ */
+const unifyWord = (w: string) => w.split(' ').map(unifyTone).join(' ');
+const START_WORDS = [...new Set(NOICHU_WORDS.map(unifyWord))];
 const ALL_WORDS = [
   ...new Set([
-    ...NOICHU_WORDS,
+    ...START_WORDS,
     ...UTS_WORDS_RAW.split('\n')
       .map((w) => w.trim())
-      .filter(Boolean),
+      .filter(Boolean)
+      .map(unifyWord),
   ]),
 ];
 const DICT = new Set(ALL_WORDS);
@@ -98,22 +102,22 @@ for (const w of ALL_WORDS) {
 
 /** Từ có trong từ điển trò chơi không */
 export function inDictionary(word: string): boolean {
-  return DICT.has(word);
+  return DICT.has(unifyWord(word));
 }
 
 const lastSyl = (w: string) => w.split(' ')[1] ?? '';
 
 /** Các từ trong từ điển nối được sau âm tiết `syl` (chưa dùng) */
 export function continuations(syl: string, used: Set<string>): string[] {
-  return (BY_FIRST.get(syl) ?? []).filter((w) => !used.has(w));
+  return (BY_FIRST.get(unifyTone(syl)) ?? []).filter((w) => !used.has(w));
 }
 
 function pickStart(used: Set<string>, rng: () => number): string {
-  const good = NOICHU_WORDS.filter(
+  const good = START_WORDS.filter(
     (w) => !used.has(w) && continuations(lastSyl(w), used).length >= 3,
   );
-  const pool = good.length ? good : NOICHU_WORDS.filter((w) => !used.has(w));
-  return pool[Math.floor(rng() * pool.length)] ?? NOICHU_WORDS[0];
+  const pool = good.length ? good : START_WORDS.filter((w) => !used.has(w));
+  return pool[Math.floor(rng() * pool.length)] ?? START_WORDS[0];
 }
 
 /** Kiểm tra một từ người chơi gõ; trả về lỗi hoặc từ đã chuẩn hoá */
@@ -123,10 +127,10 @@ export function checkWord(
   used: Set<string>,
   dict: NCDict,
 ): { error: string } | { word: string } {
-  const syl = syllables(raw);
+  const syl = syllables(raw).map(unifyTone);
   if (syl.length !== 2) return { error: 'Cần đúng 2 âm tiết (vd. "mì gói")' };
   const word = syl.join(' ');
-  const need = lastSyl(prev);
+  const need = unifyTone(lastSyl(prev));
   if (syl[0] !== need) return { error: `Phải bắt đầu bằng "${need}"` };
   if (used.has(word)) return { error: 'Từ này đã dùng rồi' };
   if (DICT.has(word)) return { word };

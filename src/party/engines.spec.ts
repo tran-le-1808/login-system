@@ -13,7 +13,7 @@ import { dautriEngine, points, type DTState } from './engines/dautri';
 import { kelacEngine, leaks, spyCount, type KLState } from './engines/kelac';
 import { PartyRoomService } from './party-room.service';
 import type { EngineCtx } from './party.types';
-import { isSyllable } from './shared/viet';
+import { isSyllable, unifyTone } from './shared/viet';
 
 /** rng cố định để test lặp lại được */
 function seeded(seed = 7) {
@@ -119,6 +119,29 @@ describe('Nối Chữ Bom', () => {
     expect('error' in checkWord('mì tôm', 'bánh mì', used, 'strict')).toBe(
       true,
     );
+  });
+
+  it('hai cách đặt dấu (hòa / hoà, thủy / thuỷ) là cùng một từ', () => {
+    const none = new Set<string>();
+    for (const [prev, text, word] of [
+      ['bình hòa', 'hoà bình', 'hòa bình'],
+      ['bình hoà', 'hòa bình', 'hòa bình'],
+      ['đường thủy', 'thuỷ thủ', 'thủy thủ'],
+      ['đường thuỷ', 'thủy thủ', 'thủy thủ'],
+    ])
+      expect(checkWord(text, prev, none, 'strict')).toEqual({ word });
+    // đổi cách đặt dấu không lách được luật "đã dùng rồi"
+    expect(
+      checkWord('hoà bình', 'bình hòa', new Set(['hòa bình']), 'strict'),
+    ).toEqual({ error: 'Từ này đã dùng rồi' });
+    // "qu" không phải vần uy; vần đóng giữ nguyên
+    expect(['quý', 'hoàn', 'khoẻ', 'loé', 'mùa'].map(unifyTone)).toEqual([
+      'quý',
+      'hoàn',
+      'khỏe',
+      'lóe',
+      'mùa',
+    ]);
   });
 
   it('luật chặt: từ điển hết từ nối được thì nhận mọi từ có dáng tiếng Việt', () => {
