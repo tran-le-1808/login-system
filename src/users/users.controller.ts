@@ -4,7 +4,6 @@ import {
   Body,
   Controller,
   Get,
-  Post,
   Put,
   Query,
   Req,
@@ -13,7 +12,6 @@ import {
   UseInterceptors,
 } from '@nestjs/common';
 import { UsersService } from './users.service';
-import { CreateUserDto } from './dtos/create-user/create-user';
 import { JwtAuthGuard } from 'src/auth/guards/jwt-auth.guard';
 import type { RequestWithUser } from 'src/auth/interfaces/request-with-user.interface';
 import { ChangePasswordDto } from './dtos/change-password.dto';
@@ -29,19 +27,6 @@ export class UsersController {
     private readonly usersService: UsersService,
     private readonly cloudinaryService: CloudinaryService,
   ) {}
-
-  // Tạo user trực tiếp (bỏ qua băm mật khẩu) — chỉ dùng qua /auth/register, nên khoá lại
-  @Post()
-  @UseGuards(JwtAuthGuard)
-  async create(@Body() createUserDto: CreateUserDto) {
-    return this.usersService.create(createUserDto);
-  }
-
-  @Get()
-  @UseGuards(JwtAuthGuard)
-  async findAll() {
-    return this.usersService.findAll();
-  }
 
   @Get('search')
   @UseGuards(JwtAuthGuard)

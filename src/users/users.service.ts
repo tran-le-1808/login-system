@@ -9,6 +9,7 @@ import { User, UserDocument } from './entities/user.entity';
 import { ChangePasswordDto } from './dtos/change-password.dto';
 import { EditUserDto } from './dtos/edit-user.dto';
 import { comparePasswords, hashPassword } from 'src/helpers/bcrypt.helper';
+import { maskEmail } from 'src/helpers/mask-email.helper';
 
 @Injectable()
 export class UsersService {
@@ -16,14 +17,6 @@ export class UsersService {
     @InjectModel(User.name)
     private userModel: Model<UserDocument>,
   ) {}
-
-  async findAll() {
-    return this.userModel
-      .find()
-      .select('_id name email avatar')
-      .limit(200)
-      .exec();
-  }
 
   async findByEmail(email: string) {
     return this.userModel
@@ -41,6 +34,10 @@ export class UsersService {
     return this.userModel.create(data);
   }
 
+  /**
+   * Tìm người để nhắn tin: theo một phần tên, hoặc đúng nguyên email.
+   * Không khớp một phần email và chỉ trả email đã che, để không ai dò ra email của người khác.
+   */
   async searchUsers(keyword = '', currentUserId?: string) {
     const query: Record<string, unknown> = {};
 
@@ -59,7 +56,7 @@ export class UsersService {
 
         {
           email: {
-            $regex: safe,
+            $regex: `^${safe}$`,
             $options: 'i',
           },
         },
@@ -72,11 +69,13 @@ export class UsersService {
       };
     }
 
-    return this.userModel
+    const users = await this.userModel
       .find(query)
       .select('_id name email avatar')
       .limit(20)
+      .lean()
       .exec();
+    return users.map((u) => ({ ...u, email: maskEmail(u.email) }));
   }
 
   async editUser(userId: string, dto: EditUserDto) {

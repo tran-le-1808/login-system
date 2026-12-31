@@ -1,3 +1,4 @@
+import { maskEmail } from 'src/helpers/mask-email.helper';
 import { AI_BOT_IDS } from 'src/ai/schemas/ai-message.schema';
 import {
   BadRequestException,
@@ -410,9 +411,15 @@ export class ChatService {
       .find({
         _id: { $in: userIds },
       })
-      .select('_id name email avatar');
+      .select('_id name email avatar')
+      .lean();
 
-    const usersMap = new Map(users.map((user) => [user._id.toString(), user]));
+    const usersMap = new Map(
+      users.map((user) => [
+        user._id.toString(),
+        { ...user, email: maskEmail(user.email) },
+      ]),
+    );
 
     const total = await this.conversationModel.countDocuments(query);
 
